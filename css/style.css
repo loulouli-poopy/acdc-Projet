@@ -1,0 +1,89 @@
+ 
+ @font-face {
+    font-family:'hard rock';
+    src: url(../fonts/HARD_ROCK.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: "rocknroll";
+    src: url("../fonts/rocknroll_typo_crazy.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "TheDark";
+    src: url("../fonts/TheDark.ttf") format("truetype");
+}
+
+body{
+font-family:'hard rock';
+    height:570vh;
+   background:linear-gradient(135deg,black 0%, black 25%,red 25%, red 50%, black 50%, black 75%, red 75%, red 100%);
+}
+
+
+/*tout ce qui concerne la navbar*/
+nav i {
+    color:rgb(126, 5, 5);
+}
+
+.nav-link{
+    color:rgb(126, 5, 5) !important;
+}
+nav{
+    background-color: #212529;
+
+    font-family:'HARD_ROCK';
+    position:sticky;
+}
+
+
+.navbar-brand{
+    font-size:1.8em !important;
+}
+
+nav a {
+    font-family:  "TheDark";
+}
+
+/*le carousel*/
+
+
+
+
+
+/*la premiere section d'images */
+
+.text-center{
+    margin-top:120px;
+}
+
+
+
+
+.small i {
+    color:rgb(126, 5, 5);
+}
+
+.small a {
+    font-family: "TheDark";
+}
+
+.section2 .card {
+    margin-left:12%;
+
+}
+
+/* le tableau*/
+table thead th{
+    color:rgb(132, 11, 11) !important;
+}
+
+table{
+    margin-left:12%;
+}
+
+/*FORMULAIRE */
+
+.form  {
+    margin-left:300px; 
+}

@@ -1,0 +1,96 @@
+
+
+
+import {DistribFrame, LtiSession} from "/@lib@/distrib/standalone/distribFrame.js";
+
+const qs = new URLSearchParams(location.search);
+function setMsg(msg, msgLevel) {
+	document.body.textContent = null
+	const root = document.body.appendChild(document.createElement("main"));
+	const div = root.appendChild(document.createElement("div"))
+	div.className = "msgBand"
+	if(msgLevel) div.setAttribute("msg-level", msgLevel)
+	if(Array.isArray(msg)) {
+		msg.forEach((m)=>div.appendChild(document.createElement("p")).append(m))
+	} else {
+		div.appendChild(document.createElement("p")).append(msg)
+	}
+}
+
+if(qs.has("notInitiated")) {
+	setMsg("La ressource demandée n'a pas été trouvée")
+} else if(qs.has("notAllowed")) {
+	setMsg("Erreur : vous n'avez pas les droits d'accès à cette ressource")
+} else {
+	setMsg("Chargement en cours...")
+
+	const urlTree = "https://afpa-ress.scenari.eu"
+	const runUrl = "https://afpa-ress.scenari.eu/~~distrib/run"
+	const distribFrm = new DistribFrame({
+		distribEngineUrl: runUrl + "/u/distribEngine",
+		participantUrl: runUrl + "/u/participant",
+		actorUrl: runUrl + "/u/actor"
+	})
+	const ltiSession = new LtiSession({
+		distribFrm,
+		ltiSessionUrl : runUrl + "/u/ltiSession"
+	})
+	ltiSession.initLtiConnection(qs.get("ltiConnectionId"), qs.get("warn"))
+
+	//event issu de ltiSession (broadcast inter-window).
+	window.addEventListener("reload-warning", () => {
+		setMsg("Une nouvelle session a été démarrée dans un autre onglet. Cette page doit être rechargée.")
+	})
+
+	distribFrm.keepAlive = true
+	distribFrm.onSessionChange.add(async () => {
+		if (distribFrm.session) {
+			const resPath = ltiSession.findMainDepotPath()
+			if(!resPath) {
+				setMsg(["Le service n'est actuellement pas disponible.", "Merci de vous connecter ultérieurement."], "error")
+				return
+			}
+
+			const resUrl = urlTree + encodeURI(resPath)
+			let nodeInfoUrl = resUrl + (urlTree.indexOf('?')>0 ? "&nodeInfos" : "?nodeInfos")
+			const nodeInfo = JSON.parse(await(await fetch(nodeInfoUrl)).text())
+
+			document.body.textContent = null
+			const root = document.body.appendChild(document.createElement("main"))
+			if (nodeInfo?.prc !== "scorm") { 
+				//Affichage simple de la ressource en iframe.
+				const iframe = root.appendChild(document.createElement("iframe"))
+				iframe.id = "contentFrame"
+				iframe.allowFullscreen = true
+				// Usage ?
+				//iframe.onload = function() {
+				//	this.contentWindow.postMessage({"XContentApi-init":{"mode":"short"}}, "*")
+				//}
+				iframe.src = resUrl
+			} else {
+				await import("/@back@/distrib/widgets/ScormPlayer.js")
+				const scorm = document.createElement("scorm-player")
+				scorm.engine = distribFrm
+				scorm.setAttribute("res-url", resUrl)
+				const participant = ltiSession.findParticipants()[0]
+				scorm.setAttribute("user-id", participant.id)
+				scorm.setAttribute("username-at-userid", "")
+				if (participant.kind === "teacher") {
+					scorm.setAttribute("user-role", "teacher")
+					scorm.setAttribute("res-path", resPath)
+					scorm.onQuit = ()=>{ltiSession.endLtiSession()}
+				}
+				scorm.onTerminate = ()=>{ltiSession.endLtiSessionIfLastWindow()}
+				root.appendChild(scorm)
+			}
+		}
+	})
+
+	distribFrm.reloadSession().then((respCd) => {
+		if(respCd !== 'loaded') setMsg(["Le service n'est actuellement pas disponible.", "Merci de vous connecter ultérieurement."], "error")
+	})
+}
+
+
+
+
